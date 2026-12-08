@@ -860,6 +860,7 @@ function startQuiz() {
 }
 
 function showQuestion() {
+    chosenIdx = null;
     const q = currentQuestions[currentQuestionIndex];
     document.getElementById('question-number').textContent = `Question ${currentQuestionIndex + 1} of ${QUESTIONS_PER_ROUND}`;
     document.getElementById('question').textContent = q.question;
@@ -884,19 +885,21 @@ optionButtons.forEach(button => {
 });
 document.getElementById('next-btn').disabled = true;
 
+// The answer can be changed until Next is pressed or time runs out
+let chosenIdx = null;
+
 function selectOption(selectedIdx) {
-    const q = currentQuestions[currentQuestionIndex];
-    const optionButtons = document.querySelectorAll('.option-btn');
-    optionButtons.forEach((btn, idx) => {
-        btn.disabled = true;
-        if (idx === q.answer) btn.classList.add('correct');
-        if (idx === selectedIdx && idx !== q.answer) btn.classList.add('incorrect');
-    });
-    if (selectedIdx === q.answer) {
+    chosenIdx = selectedIdx;
+    document.getElementById('next-btn').disabled = false;
+}
+
+function scoreChosenAnswer() {
+    if (chosenIdx === null) return;
+    if (chosenIdx === currentQuestions[currentQuestionIndex].answer) {
         score++;
         coins += 10;
     }
-    document.getElementById('next-btn').disabled = false;
+    chosenIdx = null;
 }
 
 const nextSound = new Audio('268108__nenadsimic__button-tick.wav'); // or 'sounds/next.wav' if in a folder
@@ -907,6 +910,7 @@ function playNextSound() {
 }
 
 function nextQuestion() {
+    scoreChosenAnswer();
     playNextSound();
     currentQuestionIndex++;
     if (currentQuestionIndex < QUESTIONS_PER_ROUND) {
@@ -919,6 +923,7 @@ function nextQuestion() {
 const quizEndSound = new Audio('391539__unlistenable__electro-win-sound.wav');
 
 function showResults() {
+    scoreChosenAnswer();
     document.getElementById('quiz-container').style.display = 'none';
     document.getElementById('result-container').style.display = 'flex';
     document.getElementById('score').textContent = `Your Score: ${score} / ${QUESTIONS_PER_ROUND}`;
