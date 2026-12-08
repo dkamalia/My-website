@@ -364,6 +364,27 @@ function shuffle(array) {
     }
 }
 
+// Shuffles the answer options of a question so the correct answer is not always
+// in the same place. Options like "All of the above" / "None of the above" refer
+// to the other options, so those keep their original position.
+const POSITION_DEPENDENT = /\b(all|none|both|neither|any)\s+of\s+(the\s+)?(above|these|those|them|options?|choices?|answers?)\b|\bthe above\b|\b(both|neither)\s+\(?[a-d]\)?\b|\boption\s+[a-d]\b/i;
+
+function shuffleOptions(q) {
+    const movable = [];
+    q.options.forEach((opt, i) => {
+        if (!POSITION_DEPENDENT.test(String(opt))) movable.push(i);
+    });
+    const order = movable.slice();
+    shuffle(order);
+    const newOptions = q.options.slice();
+    let newAnswer = q.answer;
+    movable.forEach((slot, k) => {
+        newOptions[slot] = q.options[order[k]];
+        if (order[k] === q.answer) newAnswer = slot;
+    });
+    return { ...q, options: newOptions, answer: newAnswer };
+}
+
 function startQuiz() {
     loadUsedIndices();
     let availableIndices = [];
@@ -375,7 +396,7 @@ function startQuiz() {
         availableIndices = Array.from({ length: questions.length }, (_, i) => i);
     }
     shuffle(availableIndices);
-    currentQuestions = availableIndices.slice(0, QUESTIONS_PER_ROUND).map(i => ({ ...questions[i], index: i }));
+    currentQuestions = availableIndices.slice(0, QUESTIONS_PER_ROUND).map(i => shuffleOptions({ ...questions[i], index: i }));
     currentQuestionIndex = 0;
     score = 0;
     coins = 0;
